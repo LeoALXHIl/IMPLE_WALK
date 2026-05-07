@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Walkers · Kanban</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0e11;--bg2:#13141a;--bg3:#1a1c24;--bg4:#22252f;--bg5:#2a2d38;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--text:#e8eaf0;--text2:#8b8fa8;--text3:#555870;--accent:#7c5cfc;--accent2:#6344e0;--r:10px;--rs:6px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Geist',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+header{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:54px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.hd-l{display:flex;align-items:center;gap:10px;}
+.logo{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#7c5cfc,#ec4899);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;}
+.ws{font-size:13px;font-weight:600;}
+.sep{color:var(--text3);}
+.proj{font-size:13px;color:var(--text2);}
+.hd-r{display:flex;align-items:center;gap:7px;}
+
+.btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:var(--rs);padding:7px 13px;font-size:12px;font-weight:500;font-family:'Geist',sans-serif;cursor:pointer;transition:background .15s;}
+.btn svg{width:13px;height:13px;flex-shrink:0;}
+.btn-primary{background:var(--accent);color:#fff;}.btn-primary:hover{background:var(--accent2);}
+.btn-ghost{background:var(--bg3);color:var(--text2);border:1px solid var(--border2);}.btn-ghost:hover{background:var(--bg4);color:var(--text);}
+.btn-danger{background:#ef4444;color:#fff;}.btn-danger:hover{background:#dc2626;}
+
+.stats-bar{display:flex;align-items:center;gap:20px;padding:9px 24px;background:var(--bg2);border-bottom:1px solid var(--border);overflow-x:auto;}
+.stats-bar::-webkit-scrollbar{height:0;}
+.stat{display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.stat-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.stat-label{font-size:11px;color:var(--text2);}
+.stat-val{font-size:11px;font-weight:600;font-family:'Geist Mono',monospace;}
+
+.search-wrap{position:relative;}
+.search-wrap svg{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:12px;height:12px;color:var(--text3);pointer-events:none;}
+.search-input{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:6px 9px 6px 27px;font-size:12px;color:var(--text);font-family:'Geist',sans-serif;width:165px;outline:none;transition:border-color .15s,width .2s;}
+.search-input:focus{border-color:var(--accent);width:205px;}
+.filter-sel{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:6px 9px;font-size:12px;color:var(--text2);font-family:'Geist',sans-serif;outline:none;cursor:pointer;}
+
+.board{display:flex;gap:12px;padding:18px 24px 60px;overflow-x:auto;min-height:calc(100vh - 108px);align-items:flex-start;}
+.board::-webkit-scrollbar{height:6px;}
+.board::-webkit-scrollbar-track{background:transparent;}
+.board::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:3px;}
+
+.column{flex-shrink:0;width:284px;display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:box-shadow .2s,opacity .2s;}
+.column.drag-over{box-shadow:0 0 0 2px var(--accent);}
+.column.col-ghost{opacity:.4;}
+
+.col-header{display:flex;align-items:center;justify-content:space-between;padding:11px 12px 10px;border-bottom:1px solid var(--border);gap:5px;}
+.col-title{display:flex;align-items:center;gap:7px;flex:1;min-width:0;cursor:grab;}
+.col-title:active{cursor:grabbing;}
+.col-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.col-name-text{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.col-count{font-size:10px;font-weight:600;background:var(--bg4);color:var(--text3);padding:1px 6px;border-radius:20px;font-family:'Geist Mono',monospace;flex-shrink:0;}
+.col-acts{display:flex;gap:3px;opacity:0;transition:opacity .15s;flex-shrink:0;}
+.column:hover .col-acts{opacity:1;}
+.icon-btn{width:22px;height:22px;border-radius:4px;border:none;background:transparent;color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s,color .1s;}
+.icon-btn:hover{background:var(--bg4);color:var(--text);}
+.icon-btn svg{width:12px;height:12px;}
+.col-plus{width:22px;height:22px;border-radius:4px;border:none;background:transparent;color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;flex-shrink:0;transition:background .1s,color .1s;}
+.col-plus:hover{background:var(--bg4);color:var(--text);}
+
+.col-cards{display:flex;flex-direction:column;gap:7px;padding:9px;min-height:52px;}
+.col-empty{text-align:center;padding:18px 10px;color:var(--text3);font-size:11px;line-height:1.7;}
+
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:11px 12px;cursor:grab;transition:box-shadow .15s,transform .12s,border-color .15s;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--card-color,var(--accent));}
+.card:hover{border-color:var(--border2);box-shadow:0 4px 18px rgba(0,0,0,.3);}
+.card:active{cursor:grabbing;transform:scale(.98);}
+.card.dragging{opacity:.35;pointer-events:none;}
+
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:7px;}
+.card-name{font-size:12px;font-weight:600;color:var(--text);line-height:1.4;flex:1;}
+.card-acts{display:flex;gap:3px;opacity:0;transition:opacity .15s;}
+.card:hover .card-acts{opacity:1;}
+.card-btn{width:20px;height:20px;border-radius:4px;border:none;background:var(--bg4);color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s,color .1s;}
+.card-btn:hover{background:var(--bg5);color:var(--text);}
+.card-btn svg{width:11px;height:11px;}
+
+.card-plat{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:7px;}
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:500;padding:2px 6px;border-radius:20px;}
+.badge svg{width:9px;height:9px;}
+.bwpp{background:rgba(37,211,102,.1);color:#25d366;border:1px solid rgba(37,211,102,.2);}
+.binsta{background:rgba(228,64,95,.1);color:#e4405f;border:1px solid rgba(228,64,95,.22);}
+.bmsg{background:rgba(0,132,255,.1);color:#0084ff;border:1px solid rgba(0,132,255,.2);}
+.bhigh{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.2);}
+.bmed{background:rgba(245,158,11,.1);color:#f59e0b;border:1px solid rgba(245,158,11,.2);}
+.blow{background:rgba(34,197,94,.1);color:#22c55e;border:1px solid rgba(34,197,94,.2);}
+
+.card-note{font-size:10px;color:var(--text3);line-height:1.5;margin-bottom:7px;}
+.card-footer{display:flex;align-items:center;justify-content:space-between;}
+.card-date{font-size:10px;color:var(--text3);font-family:'Geist Mono',monospace;}
+
+.btn-add-col{flex-shrink:0;width:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:var(--bg2);border:1.5px dashed var(--border2);border-radius:12px;padding:24px 16px;cursor:pointer;color:var(--text3);font-size:12px;font-family:'Geist',sans-serif;transition:background .15s,color .15s,border-color .15s;min-height:120px;}
+.btn-add-col:hover{background:var(--bg3);color:var(--text2);border-color:var(--accent);}
+.btn-add-col svg{width:24px;height:24px;opacity:.4;}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:14px;width:430px;max-width:calc(100vw - 32px);padding:22px;animation:mi .17s ease;}
+@keyframes mi{from{opacity:0;transform:scale(.95) translateY(-8px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.modal-sm{width:330px;}
+.modal h2{font-size:14px;font-weight:600;margin-bottom:16px;}
+.modal p{font-size:12px;color:var(--text2);margin-bottom:16px;line-height:1.6;}
+.modal p small{font-size:11px;color:var(--text3);}
+
+.frow{margin-bottom:13px;}
+.flabel{font-size:10px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:5px;}
+.finput,.fsel,.ftxt{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--rs);color:var(--text);font-family:'Geist',sans-serif;font-size:12px;padding:8px 10px;outline:none;transition:border-color .15s;}
+.ftxt{resize:vertical;min-height:64px;line-height:1.5;}
+.finput:focus,.fsel:focus,.ftxt:focus{border-color:var(--accent);}
+.fsel option{background:var(--bg3);}
+
+.fchecks{display:flex;flex-wrap:wrap;gap:7px;}
+.chk-lbl{display:flex;align-items:center;gap:5px;font-size:11px;cursor:pointer;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:5px 9px;transition:all .12s;user-select:none;}
+.chk-lbl input{display:none;}
+.chk-lbl.active{border-color:var(--accent);color:var(--text);background:rgba(124,92,252,.1);}
+.chk-lbl svg{width:12px;height:12px;}
+
+.cpicker{display:flex;gap:7px;flex-wrap:wrap;}
+.copt{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;transition:border-color .12s,transform .1s;}
+.copt:hover{transform:scale(1.18);}
+.copt.sel{border-color:#fff;}
+
+.mfoot{display:flex;justify-content:flex-end;gap:7px;margin-top:18px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd-l">
+    <div class="logo">W</div>
+    <span class="ws">Walkers</span>
+    <span class="sep">/</span>
+    <span class="proj">Implementações</span>
+  </div>
+  <div class="hd-r">
+    <div class="search-wrap">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6.5" cy="6.5" r="4.5"/><path d="m10 10 3 3"/></svg>
+      <input class="search-input" id="searchInput" placeholder="Buscar cliente…" oninput="applyFilter()">
+    </div>
+    <select class="filter-sel" id="platFilter" onchange="applyFilter()">
+      <option value="">Todas as plataformas</option>
+      <option value="wpp">WhatsApp</option>
+      <option value="insta">Instagram</option>
+      <option value="msg">Messenger</option>
+    </select>
+    <button class="btn btn-ghost" onclick="openColModal()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="2" width="4" height="12" rx="1"/><rect x="9" y="2" width="4" height="12" rx="1"/><path d="M14 5h1.5M14 8h1.5M14 11h1.5" stroke-width="1.5"/></svg>
+      Nova coluna
+    </button>
+    <button class="btn btn-primary" onclick="openCardModal()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 2v12M2 8h12"/></svg>
+      Novo card
+    </button>
+  </div>
+</header>
+
+<div class="stats-bar" id="statsBar"></div>
+<div class="board" id="board"></div>
+
+<!-- MODAL CARD -->
+<div class="overlay" id="cardOvl" onclick="if(event.target===this)closeCardModal()">
+  <div class="modal">
+    <h2 id="cardMTitle">Novo card</h2>
+    <div class="frow"><label class="flabel">Nome do cliente</label><input class="finput" id="fName" placeholder="Ex: Loja da Maria…"></div>
+    <div class="frow"><label class="flabel">Coluna</label><select class="fsel" id="fCol"></select></div>
+    <div class="frow">
+      <label class="flabel">Plataformas</label>
+      <div class="fchecks" id="platChecks"></div>
+    </div>
+    <div class="frow"><label class="flabel">Prioridade</label>
+      <select class="fsel" id="fPrio"><option value="med">Média</option><option value="high">Alta</option><option value="low">Baixa</option></select>
+    </div>
+    <div class="frow"><label class="flabel">Cor do card</label><div class="cpicker" id="cardCP"></div></div>
+    <div class="frow"><label class="flabel">Observações</label><textarea class="ftxt" id="fNote" placeholder="Pendências, contatos, detalhes…"></textarea></div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeCardModal()">Cancelar</button><button class="btn btn-primary" onclick="saveCard()">Salvar card</button></div>
+  </div>
+</div>
+
+<!-- MODAL COLUNA -->
+<div class="overlay" id="colOvl" onclick="if(event.target===this)closeColModal()">
+  <div class="modal modal-sm">
+    <h2 id="colMTitle">Nova coluna</h2>
+    <div class="frow"><label class="flabel">Nome da coluna</label><input class="finput" id="colName" placeholder="Ex: Em Revisão, QA, Publicado…"></div>
+    <div class="frow"><label class="flabel">Cor</label><div class="cpicker" id="colCP"></div></div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeColModal()">Cancelar</button><button class="btn btn-primary" onclick="saveCol()">Salvar</button></div>
+  </div>
+</div>
+
+<!-- MODAL DEL CARD -->
+<div class="overlay" id="delCardOvl">
+  <div class="modal modal-sm">
+    <h2>Remover card?</h2>
+    <p>Essa ação não pode ser desfeita.</p>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeDelCard()">Cancelar</button><button class="btn btn-danger" onclick="confirmDelCard()">Remover</button></div>
+  </div>
+</div>
+
+<!-- MODAL DEL COL -->
+<div class="overlay" id="delColOvl">
+  <div class="modal modal-sm">
+    <h2>Excluir coluna?</h2>
+    <p id="delColMsg"></p>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeDelCol()">Cancelar</button><button class="btn btn-danger" onclick="confirmDelCol()">Excluir coluna</button></div>
+  </div>
+</div>
+
+<script>
+const CARD_COLORS=['#7c5cfc','#3b82f6','#22c55e','#f59e0b','#f87171','#ec4899','#38bdf8','#a3e635','#fb923c'];
+const COL_COLORS =['#3b82f6','#a855f7','#f59e0b','#22c55e','#f87171','#ec4899','#38bdf8','#6366f1','#10b981'];
+const SK='walkers_kb_v4';
+
+let cols=[], cards=[];
+let editCardId=null, delCardId=null, editColId=null, delColId=null;
+let dragCardId=null, dragColId=null;
+let selCC=CARD_COLORS[0], selColC=COL_COLORS[0];
+
+const gi=()=>'_'+Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmt=ts=>new Date(ts).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(SK));if(d){cols=d.cols;cards=d.cards;}}catch{}
+  if(!cols.length)seed();
+}
+function save(){localStorage.setItem(SK,JSON.stringify({cols,cards}));}
+
+function seed(){
+  cols=[{id:'c1',name:'A Iniciar',color:'#3b82f6'},{id:'c2',name:'Em Implementação',color:'#a855f7'},{id:'c3',name:'Aguardando Cliente',color:'#f59e0b'},{id:'c4',name:'Concluído',color:'#22c55e'}];
+  cards=[
+    {id:gi(),cid:'c2',name:'Alivemed',plat:['wpp'],prio:'high',color:'#7c5cfc',note:'IA "Maria" — n8n + Nextags. Integração Magazord pendente.',ts:Date.now()-172800000},
+    {id:gi(),cid:'c2',name:'Wazzu Original',plat:['wpp','insta'],prio:'high',color:'#ec4899',note:'Maya — fitness fashion. Fluxo de carrinho abandonado configurado.',ts:Date.now()-86400000},
+    {id:gi(),cid:'c3',name:'Anagrow',plat:['wpp'],prio:'med',color:'#22c55e',note:'Aguardando credenciais para liberar número.',ts:Date.now()-432000000},
+    {id:gi(),cid:'c1',name:'Atraktiva Joias',plat:['wpp','msg'],prio:'low',color:'#f59e0b',note:'Templates Meta pendentes de aprovação.',ts:Date.now()-3600000},
+    {id:gi(),cid:'c4',name:'MyPhios Professional',plat:['insta'],prio:'med',color:'#38bdf8',note:'Fluxo concluído. Go-live realizado.',ts:Date.now()-864000000},
+  ];
+  save();
+}
+
+/* icons */
+const WSVG=`<svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>`;
+const ISVG=`<svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>`;
+const MSVG=`<svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10"><path d="M12 0C5.373 0 0 4.974 0 11.111c0 3.498 1.744 6.614 4.469 8.654V24l4.088-2.242c1.092.3 2.246.464 3.443.464 6.627 0 12-4.975 12-11.111S18.627 0 12 0zm1.191 14.963l-3.055-3.26-5.963 3.26L10.732 8l3.131 3.259L19.752 8l-6.561 6.963z"/></svg>`;
+const ESVG=`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 2l3 3-8 8H3v-3L11 2z"/></svg>`;
+const DSVG=`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h10M6 4V3h4v1M5 4v8h6V4H5z"/></svg>`;
+
+/* render */
+function getF(){return{q:document.getElementById('searchInput').value.trim().toLowerCase(),p:document.getElementById('platFilter').value};}
+function applyFilter(){render(getF());}
+
+function render(f={}){
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  cols.forEach(col=>{
+    let list=cards.filter(c=>c.cid===col.id);
+    if(f.q) list=list.filter(c=>c.name.toLowerCase().includes(f.q));
+    if(f.p) list=list.filter(c=>c.plat.includes(f.p));
+    board.appendChild(mkCol(col,list));
+  });
+  const ab=document.createElement('button');
+  ab.className='btn-add-col';
+  ab.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="7" height="18" rx="1.5"/><rect x="14" y="3" width="7" height="18" rx="1.5"/><path d="M17.5 8v8M13.5 12h8"/></svg>Nova coluna`;
+  ab.onclick=()=>openColModal();
+  board.appendChild(ab);
+  renderStats(f);
+  syncColSel();
+}
+
+function mkCol(col,list){
+  const w=document.createElement('div');
+  w.className='column';w.dataset.cid=col.id;
+  w.addEventListener('dragover',e=>{e.preventDefault();w.classList.add('drag-over');});
+  w.addEventListener('dragleave',e=>{if(!w.contains(e.relatedTarget))w.classList.remove('drag-over');});
+  w.addEventListener('drop',e=>{e.preventDefault();w.classList.remove('drag-over');drop(col.id);});
+
+  const hdr=document.createElement('div');
+  hdr.className='col-header';
+
+  const title=document.createElement('div');
+  title.className='col-title';
+  title.draggable=true;
+  title.addEventListener('dragstart',e=>{dragColId=col.id;dragCardId=null;w.classList.add('col-ghost');e.dataTransfer.effectAllowed='move';});
+  title.addEventListener('dragend',()=>{w.classList.remove('col-ghost');dragColId=null;});
+  title.innerHTML=`<div class="col-dot" style="background:${col.color}"></div><span class="col-name-text" title="${esc(col.name)}">${esc(col.name)}</span><span class="col-count">${list.length}</span>`;
+
+  const acts=document.createElement('div');
+  acts.className='col-acts';
+  acts.innerHTML=`<button class="icon-btn" title="Editar coluna" onclick="openColModal('${col.id}')">${ESVG}</button><button class="icon-btn" title="Excluir coluna" onclick="askDelCol('${col.id}')">${DSVG}</button>`;
+
+  const plus=document.createElement('button');
+  plus.className='col-plus';plus.title='Novo card';plus.textContent='+';
+  plus.onclick=()=>openCardModal(col.id);
+
+  hdr.appendChild(title);hdr.appendChild(acts);hdr.appendChild(plus);
+
+  const cc=document.createElement('div');
+  cc.className='col-cards';cc.id='cc-'+col.id;
+  if(!list.length){
+    cc.innerHTML='<div class="col-empty">Nenhum card.<br>Arraste ou clique em +</div>';
+  } else {
+    list.forEach(c=>cc.appendChild(mkCard(c)));
+  }
+  w.appendChild(hdr);w.appendChild(cc);
+  return w;
+}
+
+function mkCard(c){
+  const d=document.createElement('div');
+  d.className='card';d.dataset.id=c.id;
+  d.style.setProperty('--card-color',c.color);
+  d.draggable=true;
+  d.addEventListener('dragstart',e=>{dragCardId=c.id;dragColId=null;d.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.stopPropagation();});
+  d.addEventListener('dragend',()=>{d.classList.remove('dragging');dragCardId=null;});
+
+  const pm={high:['bhigh','Alta'],med:['bmed','Média'],low:['blow','Baixa']};
+  const [pc,pl]=(pm[c.prio]||pm.med);
+
+  const ph=c.plat.map(p=>{
+    if(p==='wpp')   return `<span class="badge bwpp">${WSVG} WhatsApp</span>`;
+    if(p==='insta') return `<span class="badge binsta">${ISVG} Instagram</span>`;
+    if(p==='msg')   return `<span class="badge bmsg">${MSVG} Messenger</span>`;
+    return '';
+  }).join('');
+
+  d.innerHTML=`
+    <div class="card-top">
+      <div class="card-name">${esc(c.name)}</div>
+      <div class="card-acts">
+        <button class="card-btn" title="Editar" onclick="openEditCard('${c.id}')">${ESVG}</button>
+        <button class="card-btn" title="Remover" onclick="askDelCard('${c.id}')">${DSVG}</button>
+      </div>
+    </div>
+    ${c.plat.length?`<div class="card-plat">${ph}</div>`:''}
+    ${c.note?`<div class="card-note">${esc(c.note)}</div>`:''}
+    <div class="card-footer">
+      <span class="badge ${pc}">${pl}</span>
+      <span class="card-date">${fmt(c.ts)}</span>
+    </div>`;
+  return d;
+}
+
+function renderStats(f={}){
+  const all=cards.filter(c=>{
+    let ok=true;
+    if(f.q)ok=ok&&c.name.toLowerCase().includes(f.q);
+    if(f.p)ok=ok&&c.plat.includes(f.p);
+    return ok;
+  });
+  let h=`<div class="stat"><div class="stat-dot" style="background:var(--text3)"></div><span class="stat-label">Total</span><span class="stat-val">${all.length}</span></div>`;
+  cols.forEach(col=>{const n=all.filter(c=>c.cid===col.id).length;h+=`<div class="stat"><div class="stat-dot" style="background:${col.color}"></div><span class="stat-label">${esc(col.name)}</span><span class="stat-val">${n}</span></div>`;});
+  document.getElementById('statsBar').innerHTML=h;
+}
+
+function syncColSel(){
+  const s=document.getElementById('fCol');
+  const cur=s.value;
+  s.innerHTML=cols.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  if(cols.find(c=>c.id===cur))s.value=cur;
+}
+
+/* drag & drop */
+function drop(targetCid){
+  if(dragCardId){
+    const c=cards.find(x=>x.id===dragCardId);
+    if(c){c.cid=targetCid;save();render(getF());}
+  } else if(dragColId&&dragColId!==targetCid){
+    const fi=cols.findIndex(c=>c.id===dragColId),ti=cols.findIndex(c=>c.id===targetCid);
+    if(fi>-1&&ti>-1){const[col]=cols.splice(fi,1);cols.splice(ti,0,col);save();render(getF());}
+  }
+}
+
+/* color pickers */
+function mkCP(elId,colors,cur,setter){
+  document.getElementById(elId).innerHTML=colors.map(h=>`<div class="copt${h===cur?' sel':''}" style="background:${h}" data-h="${h}" onclick="${setter}('${h}')"></div>`).join('');
+}
+function pickCC(h){selCC=h;document.querySelectorAll('#cardCP .copt').forEach(e=>e.classList.toggle('sel',e.dataset.h===h));}
+function pickColC(h){selColC=h;document.querySelectorAll('#colCP .copt').forEach(e=>e.classList.toggle('sel',e.dataset.h===h));}
+
+/* platform checkboxes */
+function buildPlatChecks(checked=[]){
+  const plats=[{v:'wpp',icon:WSVG,label:'WhatsApp'},{v:'insta',icon:ISVG,label:'Instagram'},{v:'msg',icon:MSVG,label:'Messenger'}];
+  document.getElementById('platChecks').innerHTML=plats.map(p=>`
+    <label class="chk-lbl${checked.includes(p.v)?' active':''}" id="chk-${p.v}">
+      <input type="checkbox" value="${p.v}"${checked.includes(p.v)?' checked':''} onchange="this.closest('.chk-lbl').classList.toggle('active',this.checked)">
+      ${p.icon} ${p.label}
+    </label>`).join('');
+}
+function getCheckedPlat(){return['wpp','insta','msg'].filter(p=>{const el=document.querySelector(`#chk-${p} input`);return el&&el.checked;});}
+
+/* card modal */
+function openCardModal(cid){
+  editCardId=null;
+  document.getElementById('cardMTitle').textContent='Novo card';
+  document.getElementById('fName').value='';
+  document.getElementById('fNote').value='';
+  document.getElementById('fPrio').value='med';
+  syncColSel();if(cid)document.getElementById('fCol').value=cid;
+  buildPlatChecks();
+  selCC=CARD_COLORS[0];mkCP('cardCP',CARD_COLORS,selCC,'pickCC');
+  document.getElementById('cardOvl').classList.add('open');
+  setTimeout(()=>document.getElementById('fName').focus(),80);
+}
+function openEditCard(id){
+  const c=cards.find(x=>x.id===id);if(!c)return;
+  editCardId=id;
+  document.getElementById('cardMTitle').textContent='Editar card';
+  document.getElementById('fName').value=c.name;
+  document.getElementById('fNote').value=c.note||'';
+  document.getElementById('fPrio').value=c.prio;
+  syncColSel();document.getElementById('fCol').value=c.cid;
+  buildPlatChecks(c.plat);
+  selCC=c.color||CARD_COLORS[0];mkCP('cardCP',CARD_COLORS,selCC,'pickCC');
+  document.getElementById('cardOvl').classList.add('open');
+  setTimeout(()=>document.getElementById('fName').focus(),80);
+}
+function closeCardModal(){document.getElementById('cardOvl').classList.remove('open');}
+function saveCard(){
+  const name=document.getElementById('fName').value.trim();
+  if(!name){const e=document.getElementById('fName');e.style.borderColor='#ef4444';setTimeout(()=>e.style.borderColor='',1200);return;}
+  const plat=getCheckedPlat();
+  const prio=document.getElementById('fPrio').value;
+  const cid=document.getElementById('fCol').value;
+  const note=document.getElementById('fNote').value.trim();
+  if(editCardId){const c=cards.find(x=>x.id===editCardId);Object.assign(c,{name,plat,prio,cid,note,color:selCC});}
+  else cards.push({id:gi(),cid,name,plat,prio,color:selCC,note,ts:Date.now()});
+  save();render(getF());closeCardModal();
+}
+
+/* del card */
+function askDelCard(id){delCardId=id;document.getElementById('delCardOvl').classList.add('open');}
+function closeDelCard(){delCardId=null;document.getElementById('delCardOvl').classList.remove('open');}
+function confirmDelCard(){cards=cards.filter(c=>c.id!==delCardId);save();render(getF());closeDelCard();}
+
+/* col modal */
+function openColModal(id){
+  editColId=id||null;
+  if(id){
+    const col=cols.find(c=>c.id===id);if(!col)return;
+    document.getElementById('colMTitle').textContent='Editar coluna';
+    document.getElementById('colName').value=col.name;
+    selColC=col.color;
+  } else {
+    document.getElementById('colMTitle').textContent='Nova coluna';
+    document.getElementById('colName').value='';
+    selColC=COL_COLORS[cols.length%COL_COLORS.length];
+  }
+  mkCP('colCP',COL_COLORS,selColC,'pickColC');
+  document.getElementById('colOvl').classList.add('open');
+  setTimeout(()=>document.getElementById('colName').focus(),80);
+}
+function closeColModal(){document.getElementById('colOvl').classList.remove('open');}
+function saveCol(){
+  const name=document.getElementById('colName').value.trim();
+  if(!name){const e=document.getElementById('colName');e.style.borderColor='#ef4444';setTimeout(()=>e.style.borderColor='',1200);return;}
+  if(editColId){const col=cols.find(c=>c.id===editColId);col.name=name;col.color=selColC;}
+  else cols.push({id:gi(),name,color:selColC});
+  save();render(getF());closeColModal();
+}
+
+/* del col */
+function askDelCol(id){
+  delColId=id;
+  const col=cols.find(c=>c.id===id);
+  const n=cards.filter(c=>c.cid===id).length;
+  const rest=cols.filter(c=>c.id!==id);
+  document.getElementById('delColMsg').innerHTML=`Excluir a coluna <strong>"${esc(col?.name)}"</strong>?${n?` Ela contém <strong>${n} card(s)</strong> que serão movidos para outra coluna.`:' Ela está vazia.'}<br><small>${rest.length?'':'Atenção: é a única coluna — os cards serão deletados.'}</small>`;
+  document.getElementById('delColOvl').classList.add('open');
+}
+function closeDelCol(){delColId=null;document.getElementById('delColOvl').classList.remove('open');}
+function confirmDelCol(){
+  const fallback=cols.find(c=>c.id!==delColId);
+  if(fallback)cards.filter(c=>c.cid===delColId).forEach(c=>c.cid=fallback.id);
+  else cards=cards.filter(c=>c.cid!==delColId);
+  cols=cols.filter(c=>c.id!==delColId);
+  save();render(getF());closeDelCol();
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeCardModal();closeColModal();closeDelCard();closeDelCol();}
+});
+
+load();render();
+</script>
+</body>
+</html>
